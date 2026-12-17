@@ -1,0 +1,26 @@
+[+] baseline normal traffic
+[+] T1110 Brute force: 12 SSH failures from the attacker
+[+] T1110 Successful SSH login from the same IP
+  [*] T1059.001 Suspicious PowerShell (encoded)
+  [*] T1003 Credential dumping (mimikatz)
+  [*] T1562.001 Disable security tooling
+  [*] T1021.002 Lateral movement (psexec)
+  [*] T1136.001 New admin account
+  [*] T1048 Exfiltration (80 MB outbound)
+
+=== detections ===
+  OK  T1110: 2 alert(s)
+  OK  T1059.001: 1 alert(s)
+  OK  T1003: 1 alert(s)
+  OK  T1562.001: 1 alert(s)
+  OK  T1021.002: 1 alert(s)
+  OK  T1136.001: 1 alert(s)
+  OK  T1048: 1 alert(s)
+
+=== automated response (SOAR) ===
+  isolated hosts: ['ws-07']
+  blocked IPs:    ['203.0.113.66', '45.9.1.2']
+  disabled users: ['root']
+  total alerts: 8, enforcement actions: 8
+
+  attack contained: True (victim isolated, attacker IP blocked)
