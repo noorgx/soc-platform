@@ -1,0 +1,39 @@
+name: ci
+on:
+  push: { branches: [main] }
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  collector:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: collector } }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+        with: { components: clippy, rustfmt }
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: collector }
+      - run: cargo fmt --check && cargo clippy --all-targets --locked -- -D warnings && cargo test --locked
+
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
+      - run: uvx ruff@0.14.9 check soar enforce simulate
+
+  # Full stack: bring it up, run the attack, assert it was detected and contained.
+  attack-sim:
+    needs: [collector]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - run: cp .env.example .env && docker compose up -d --build opensearch enforce soar collector
+      - run: |
+          for i in $(seq 1 60); do curl -sf localhost:8085/health && break; sleep 3; done
+      - run: |
+          docker run --rm --network soc_default -e COLLECTOR_URL=http://collector:8080 \
+            -e ENFORCE_URL=http://enforce:8080 -e OPENSEARCH_URL=http://opensearch:9200 \
+            -v "$PWD/simulate:/sim:ro" python:3.12-slim python -I /sim/attack.py
