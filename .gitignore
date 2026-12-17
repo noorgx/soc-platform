@@ -1,0 +1,10 @@
+.env
+.cache/
+.up.log
+.p*.log
+.pd*.log
+results-run.txt
+collector/target/
+.playwright-mcp/
+__pycache__/
+**/.terraform/

@@ -1,0 +1,80 @@
+# Detection rules, a Sigma-style subset mapped to MITRE ATT&CK. The collector evaluates each event against
+# these; threshold rules keep a sliding-window counter per key. Every rule is exercised by the attack
+# simulator, so each detection is proven end to end.
+- id: ssh-bruteforce
+  title: SSH brute force
+  technique: T1110
+  tactic: Credential Access
+  level: high
+  match:
+    event_type: auth_failure
+    service: ssh
+  threshold: { key: source_ip, count: 8, window_secs: 60 }
+  response: block_ip
+
+- id: login-after-bruteforce
+  title: Successful login from an IP that was brute forcing
+  technique: T1110
+  tactic: Credential Access
+  level: critical
+  match:
+    event_type: auth_success
+    service: ssh
+  flag_if_recent_alert: { alert: ssh-bruteforce, key: source_ip, window_secs: 300 }
+  response: isolate_host
+
+- id: credential-dumping
+  title: Credential dumping (LSASS / mimikatz)
+  technique: T1003
+  tactic: Credential Access
+  level: critical
+  match_any:
+    command_line_contains: ["sekurlsa", "mimikatz", "lsass.dmp", "comsvcs.dll, MiniDump"]
+  response: isolate_host
+
+- id: suspicious-powershell
+  title: Suspicious encoded or downloading PowerShell
+  technique: T1059.001
+  tactic: Execution
+  level: high
+  match_any:
+    command_line_contains: ["-enc ", "-EncodedCommand", "DownloadString", "IEX(", "FromBase64String"]
+  response: isolate_host
+
+- id: defense-evasion-av
+  title: Security tooling disabled
+  technique: T1562.001
+  tactic: Defense Evasion
+  level: high
+  match_any:
+    command_line_contains: ["DisableRealtimeMonitoring", "advfirewall set allprofiles state off", "wevtutil cl"]
+  response: isolate_host
+
+- id: lateral-movement-psexec
+  title: Lateral movement via remote service
+  technique: T1021.002
+  tactic: Lateral Movement
+  level: high
+  match_any:
+    command_line_contains: ["psexec", "\\\\ADMIN$", "wmic /node:"]
+  response: isolate_host
+
+- id: exfil-to-external
+  title: Possible data exfiltration to an external host
+  technique: T1048
+  tactic: Exfiltration
+  level: medium
+  match:
+    event_type: netflow
+    direction: outbound
+  threshold: { key: host, count: 1, window_secs: 1, min_bytes: 50000000 }
+  response: block_ip
+
+- id: disable-user-persistence
+  title: Suspicious new admin account created
+  technique: T1136.001
+  tactic: Persistence
+  level: high
+  match_any:
+    command_line_contains: ["net user ", "net localgroup administrators", "New-LocalUser"]
+  response: disable_user
