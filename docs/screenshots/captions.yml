@@ -1,0 +1,5 @@
+01-soc-dashboard.png: "SOC overview (dashboard as code): 8 alerts, 8 cases contained, 0.005 s mean alert to action, alerts by tactic and by technique with the playbook that ran"
+02-alerts-discover.png: "Raw alerts in Discover: every alert carries its ATT&CK technique, tactic, rule and response"
+03-containment-state.png: "Enforcement state after the attack: ws-07 isolated, 203.0.113.66 and 45.9.1.2 blocked, user root disabled, 8 actions"
+04-attack-simulation.png: "Attack simulation output: 7 of 7 techniques detected, attack contained with no analyst"
+05-case-triage.png: "One case end to end: T1136.001 alert, triage summary, disable_user playbook result, status contained"
